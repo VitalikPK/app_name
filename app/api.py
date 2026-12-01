@@ -12,23 +12,17 @@ conn = db.connect()
 
 
 def _insert(table: str, data: dict) -> int:
-    data = {k: (v.value if hasattr(v, "value") else v.isoformat() if isinstance(v, date) else v)
-            for k, v in data.items()}
-    cols = ", ".join(data)
-    marks = ", ".join(f":{k}" for k in data)
-    with db.tx(conn):
-        return conn.execute(f"INSERT INTO {table} ({cols}) VALUES ({marks})", data).lastrowid
+    return db.insert(conn, table, data)
 
 
 def _card_exists(card_id: int | None):
-    if card_id is not None and not conn.execute("SELECT 1 FROM cards WHERE id=?", (card_id,)).fetchone():
+    if card_id is not None and not db.card_exists(conn, card_id):
         raise HTTPException(404, f"картку {card_id} не знайдено")
 
 
 def _delete(table: str, item_id: int):
-    with db.tx(conn):
-        if conn.execute(f"DELETE FROM {table} WHERE id=?", (item_id,)).rowcount == 0:
-            raise HTTPException(404, "не знайдено")
+    if not db.delete(conn, table, item_id):
+        raise HTTPException(404, "не знайдено")
 
 
 # --- картки ---

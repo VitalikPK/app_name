@@ -60,3 +60,22 @@ def tx(conn: sqlite3.Connection):
     except Exception:
         conn.rollback()
         raise
+
+
+def insert(conn: sqlite3.Connection, table: str, data: dict) -> int:
+    """Вставка рядка; enum -> value, date -> ISO."""
+    data = {k: (v.value if hasattr(v, "value") else v.isoformat() if hasattr(v, "isoformat") else v)
+            for k, v in data.items()}
+    cols = ", ".join(data)
+    marks = ", ".join(f":{k}" for k in data)
+    with tx(conn):
+        return conn.execute(f"INSERT INTO {table} ({cols}) VALUES ({marks})", data).lastrowid
+
+
+def delete(conn: sqlite3.Connection, table: str, item_id: int) -> bool:
+    with tx(conn):
+        return conn.execute(f"DELETE FROM {table} WHERE id=?", (item_id,)).rowcount > 0
+
+
+def card_exists(conn: sqlite3.Connection, card_id: int) -> bool:
+    return conn.execute("SELECT 1 FROM cards WHERE id=?", (card_id,)).fetchone() is not None

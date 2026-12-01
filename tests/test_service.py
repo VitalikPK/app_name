@@ -1,11 +1,6 @@
-import os
-from datetime import date
+from fastapi.testclient import TestClient
 
-os.environ["CASHBACK_DB"] = ":memory:"
-
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app.api import app  # noqa: E402
+from app.api import app
 
 c = TestClient(app)
 D = "2026-12-01"
